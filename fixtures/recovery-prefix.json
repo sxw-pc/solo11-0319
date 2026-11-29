@@ -1,0 +1,217 @@
+[
+  {
+    "id": "tz-edition",
+    "action": "civil.install",
+    "data": {
+      "zone": "Harbor",
+      "revision": 1,
+      "begins": "2024-01-01T00:00:00Z",
+      "ends": "2025-01-02T00:00:00Z",
+      "initial_offset": -300,
+      "changes": [
+        {
+          "at": "2024-03-10T07:00:00Z",
+          "offset": -240
+        },
+        {
+          "at": "2024-11-03T06:00:00Z",
+          "offset": -300
+        }
+      ]
+    }
+  },
+  {
+    "id": "bad-edition",
+    "action": "civil.install",
+    "data": {
+      "zone": "Harbor",
+      "revision": 8,
+      "begins": "2024-01-01T00:00:00Z",
+      "ends": "2025-01-02T00:00:00Z",
+      "initial_offset": -300,
+      "changes": [
+        {
+          "at": "2024-11-03T06:00:00Z",
+          "offset": -300
+        },
+        {
+          "at": "2024-03-10T07:00:00Z",
+          "offset": -240
+        }
+      ]
+    }
+  },
+  {
+    "id": "gap-skipped",
+    "action": "civil.resolve",
+    "data": {
+      "zone": "Harbor",
+      "revision": 1,
+      "label": "2024-03-10T02:30:00",
+      "gap": "skip",
+      "fold": "both"
+    }
+  },
+  {
+    "id": "gap-shifted",
+    "action": "civil.resolve",
+    "data": {
+      "zone": "Harbor",
+      "revision": 1,
+      "label": "2024-03-10T02:30:00",
+      "gap": "shift",
+      "fold": "both"
+    }
+  },
+  {
+    "id": "fold-both",
+    "action": "civil.resolve",
+    "data": {
+      "zone": "Harbor",
+      "revision": 1,
+      "label": "2024-11-03T01:30:00",
+      "gap": "skip",
+      "fold": "both"
+    }
+  },
+  {
+    "id": "week-calendar",
+    "action": "recurrence.calendar",
+    "data": {
+      "calendar": "shops",
+      "revision": 1,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "exceptions": [
+        {
+          "day": "2024-11-04",
+          "effect": "closed",
+          "reason": "service-day"
+        }
+      ]
+    }
+  },
+  {
+    "id": "schedule",
+    "action": "recurrence.open",
+    "data": {
+      "schedule": "bell",
+      "owner": "planner",
+      "steward": "clerk",
+      "begins": "2024-11-02"
+    }
+  },
+  {
+    "id": "rule",
+    "action": "recurrence.rule",
+    "data": {
+      "schedule": "bell",
+      "actor": "planner",
+      "effective": "2024-11-02",
+      "zone": "Harbor",
+      "zone_revision": 1,
+      "calendar": "shops",
+      "calendar_revision": 1,
+      "pattern": "daily",
+      "step": 1,
+      "local_time": "01:30:00",
+      "gap": "skip",
+      "fold": "both"
+    }
+  },
+  {
+    "id": "authorize-all",
+    "action": "settlement.authorize",
+    "data": {
+      "schedule": "bell",
+      "actor": "clerk",
+      "operator": "continuity",
+      "book": "replay",
+      "mode": "replay-all",
+      "grace": 120,
+      "acknowledged": "2024-11-01T00:00:00Z"
+    }
+  },
+  {
+    "id": "authorize-latest",
+    "action": "settlement.authorize",
+    "data": {
+      "schedule": "bell",
+      "actor": "clerk",
+      "operator": "summary-clerk",
+      "book": "summary",
+      "mode": "latest-missed",
+      "grace": 120,
+      "acknowledged": "2024-11-01T00:00:00Z"
+    }
+  },
+  {
+    "id": "plan-short",
+    "action": "recurrence.plan",
+    "data": {
+      "schedule": "bell",
+      "actor": "planner",
+      "through": "2024-11-03"
+    }
+  },
+  {
+    "id": "coverage-hold",
+    "action": "settlement.settle",
+    "data": {
+      "schedule": "bell",
+      "actor": "continuity",
+      "book": "replay",
+      "batch": "outage",
+      "base": "2024-11-01T00:00:00Z",
+      "through": "2024-11-04T09:00:00Z",
+      "observed": "2024-11-05T12:00:00Z"
+    }
+  },
+  {
+    "id": "frozen-edit",
+    "action": "recurrence.rule",
+    "data": {
+      "schedule": "bell",
+      "actor": "planner",
+      "effective": "2024-11-03",
+      "zone": "Harbor",
+      "zone_revision": 1,
+      "calendar": "shops",
+      "calendar_revision": 1,
+      "pattern": "daily",
+      "step": 1,
+      "local_time": "01:30:00",
+      "gap": "skip",
+      "fold": "early"
+    }
+  },
+  {
+    "id": "extend",
+    "action": "recurrence.plan",
+    "data": {
+      "schedule": "bell",
+      "actor": "planner",
+      "through": "2024-11-05"
+    }
+  },
+  {
+    "id": "cross-book",
+    "action": "settlement.settle",
+    "data": {
+      "schedule": "bell",
+      "actor": "continuity",
+      "book": "summary",
+      "batch": "outage",
+      "base": "2024-11-01T00:00:00Z",
+      "through": "2024-11-04T09:00:00Z",
+      "observed": "2024-11-05T12:00:00Z"
+    }
+  }
+]
