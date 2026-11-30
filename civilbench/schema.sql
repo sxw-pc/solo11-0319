@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS schedules (
     owner TEXT NOT NULL,
     steward TEXT NOT NULL,
     begins TEXT NOT NULL,
-    planned_through TEXT
+    planned_through TEXT,
+    edit_contract TEXT NOT NULL DEFAULT 'frozen'
 );
 CREATE TABLE IF NOT EXISTS rules (
     schedule TEXT NOT NULL REFERENCES schedules(schedule),
@@ -96,5 +97,36 @@ CREATE TABLE IF NOT EXISTS settlements (
     PRIMARY KEY (schedule,book,day,branch),
     FOREIGN KEY (schedule,book,batch) REFERENCES settlement_batches(schedule,book,batch),
     FOREIGN KEY (schedule,day,branch) REFERENCES occurrences(schedule,day,branch)
+);
+CREATE TABLE IF NOT EXISTS empty_horizon_certificates (
+    schedule TEXT NOT NULL,
+    book TEXT NOT NULL,
+    batch TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    base TEXT NOT NULL,
+    through TEXT NOT NULL,
+    first_day TEXT NOT NULL,
+    last_day TEXT NOT NULL,
+    rule_count INTEGER NOT NULL,
+    evidence_digest TEXT NOT NULL,
+    PRIMARY KEY (schedule,book,batch,seq),
+    FOREIGN KEY (schedule,book,batch) REFERENCES settlement_batches(schedule,book,batch)
+);
+CREATE TABLE IF NOT EXISTS empty_horizon_branches (
+    schedule TEXT NOT NULL,
+    book TEXT NOT NULL,
+    batch TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    day TEXT NOT NULL,
+    branch INTEGER NOT NULL,
+    rule_effective TEXT NOT NULL,
+    local_label TEXT NOT NULL,
+    at_utc TEXT,
+    cause TEXT NOT NULL,
+    disposition TEXT NOT NULL,
+    PRIMARY KEY (schedule,book,batch,seq,day,branch),
+    FOREIGN KEY (schedule,book,batch,seq)
+        REFERENCES empty_horizon_certificates(schedule,book,batch,seq)
 );
 
