@@ -20,7 +20,7 @@ The demo resolves a skipped and shifted spring label and both branches of the au
 | Entry | Commands | Business state |
 | --- | --- | --- |
 | civil | install, resolve | Immutable edition and UTC transition rows |
-| recurrence | calendar, open, rule, plan | Calendar editions and exceptions, schedule rules, plan horizon and occurrence branches |
+| recurrence | calendar, open, rule, plan, resource, reserve, reservations | Calendar editions and exceptions, schedule rules, plan horizon and occurrence branches, shared-resource reservations |
 | settlement | authorize, settle, report | Operator books, cursors, recovery batches and per-occurrence decisions |
 
 Each operation takes a stable command ID and a JSON object. An argument beginning with @ reads the object from a UTF-8 file. Each object in a scenario array includes id, action and data. Examine fixtures/demo.json for legal field names and fixture command order.
@@ -45,6 +45,27 @@ A calendar defines eligible weekdays, Monday 0 through Sunday 6. Date exceptions
 The schedule steward issues a book for a unique operator with a frozen recovery policy and grace period in seconds. Each settlement supplies an explicit observation instant and covers a half-open UTC interval (base, through]. The base must match the book cursor and observation must be at or after through. The coverage check conservatively rules out a future plan date producing an earlier UTC occurrence using the maximum supported offset.
 
 A tick exactly at the grace threshold is current. Each older tick receives a replay, coalesced, or expired action, depending on book policy. Coalescing keeps the latest eligible missed occurrence in the submitted settlement window, ordered by UTC then civil date and branch. Each book advances independently, so one book's settlement cannot settle another book's ticks. Recovery reads the committed batch's records using its original identity and operator.
+
+## Shared-resource reservations
+
+A maintenance intent is one civil label plus the rule revision that owns it. `fold=both` still
+plans two independent occurrences; a reservation lets the intent be delivered by either of them at
+most once. `recurrence.resource` installs up to two resources with an integer capacity and explicit
+UTC slots. `recurrence.reserve` submits one batch of at most eight intents against one resource, and
+`recurrence.plan` can record the same batch alongside planning. Candidate UTC instants come only
+from the installed zone edition and the owning rule's calendar; a closed day, missing zone coverage,
+a gap void, or an intent whose instants are not installed for the resource is recorded `unreserved`
+with that reason and never moves to another day or invents a branch.
+
+Batches are accounted jointly: acceptance is a maximum matching of every new intent plus every
+still-open promise onto the discrete slots, so a constrained intent is not refused because a
+flexible peer was greedily seated first, and no slot is promised beyond its integer capacity. A
+`firm` contract fixes its instant when admitted and is immutable thereafter. A `deferred` contract
+keeps its feasible candidate set open, so a later batch can still be admitted while the older
+promise is guaranteed some slot. Settlement of an accepted intent selects one branch, freezes it,
+and releases only that intent's other candidates; the chosen branch is the only one that becomes a
+settlement tick. Settled occupancy and every unsettled promise stay feasible for later batches, and
+audit replays all of it from the command journal.
 
 ## Replay and interruption
 

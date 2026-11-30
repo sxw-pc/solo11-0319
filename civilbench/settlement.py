@@ -3,7 +3,7 @@ from datetime import timedelta
 from .civil import MAX_OFFSET
 from .input import choice, identity, integer, one, require
 from .labels import day, midnight, stamp
-from .recurrence import schedule_record
+from .recurrence import freeze_reservations, reservation_decisions, schedule_record
 
 
 MODES = ('replay-all', 'latest-missed', 'drop-missed')
@@ -74,8 +74,8 @@ def settle(db, schedule, book, actor, batch, base, through, observed):
     next_day = day(spec['planned_through']) + timedelta(days=1)
     earliest_unplanned = midnight(next_day) - timedelta(minutes=MAX_OFFSET)
     require(end < earliest_unplanned, 'coverage_incomplete', planned_through=spec['planned_through'])
-    rows = list(db.execute('SELECT day,branch,at_utc FROM occurrences WHERE schedule=? AND at_utc>? AND at_utc<=? '
-                           'ORDER BY at_utc,day,branch', (schedule, base, through)))
+    frozen = freeze_reservations(db, schedule, base, through)
+    rows = reservation_rows(db, schedule, base, through, frozen)
     actions = assign(rows, authority['mode'], as_of - timedelta(seconds=authority['grace']))
     db.execute('INSERT INTO settlement_batches VALUES (?,?,?,?,?,?)', (schedule, book, batch, base, through, observed))
     db.executemany('INSERT INTO settlements VALUES (?,?,?,?,?,?,?)',
@@ -84,6 +84,28 @@ def settle(db, schedule, book, actor, batch, base, through, observed):
     db.execute('UPDATE recovery_books SET acknowledged_through=?,last_batch=? WHERE schedule=? AND book=?',
                (through, batch, schedule, book))
     return report_result(db, schedule, book, actor, batch, 'settled')
+
+
+def reservation_rows(db, schedule, base, through, frozen):
+    # One civil intent is delivered once: only the branch frozen at acceptance or chosen now is a
+    # settlement tick, and only for occurrences owned by the intent's fixed rule revision.
+    decisions = reservation_decisions(db, schedule)
+    rows = []
+    for row in db.execute('SELECT day,branch,at_utc,effective FROM occurrences WHERE schedule=? '
+                          'AND at_utc>? AND at_utc<=? ORDER BY at_utc,day,branch', (schedule, base, through)):
+        decision = decisions.get((row['day'], row['effective']))
+        if decision is not None:
+            status, branch = decision
+            if status == 'unreserved':
+                continue
+            if status == 'reserved':
+                if (row['day'], row['effective']) not in frozen:
+                    continue
+                branch = frozen[(row['day'], row['effective'])][0]
+            if row['branch'] != branch:
+                continue
+        rows.append(row)
+    return rows
 
 
 def report_result(db, schedule, book, actor, batch, status):

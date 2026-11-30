@@ -98,3 +98,43 @@ CREATE TABLE IF NOT EXISTS settlements (
     FOREIGN KEY (schedule,day,branch) REFERENCES occurrences(schedule,day,branch)
 );
 
+CREATE TABLE IF NOT EXISTS resources (
+    resource TEXT PRIMARY KEY,
+    capacity INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS resource_slots (
+    resource TEXT NOT NULL REFERENCES resources(resource),
+    at_utc TEXT NOT NULL,
+    PRIMARY KEY (resource,at_utc)
+);
+CREATE TABLE IF NOT EXISTS reservation_batches (
+    batch TEXT PRIMARY KEY,
+    contract TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reservation_intents (
+    schedule TEXT NOT NULL,
+    batch TEXT NOT NULL,
+    day TEXT NOT NULL,
+    effective TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    contract TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT,
+    slot TEXT,
+    branch INTEGER,
+    PRIMARY KEY (schedule,batch,day,effective),
+    FOREIGN KEY (batch) REFERENCES reservation_batches(batch),
+    FOREIGN KEY (resource) REFERENCES resources(resource)
+);
+CREATE TABLE IF NOT EXISTS reservation_candidates (
+    schedule TEXT NOT NULL,
+    batch TEXT NOT NULL,
+    day TEXT NOT NULL,
+    effective TEXT NOT NULL,
+    branch INTEGER NOT NULL,
+    at_utc TEXT NOT NULL,
+    state TEXT NOT NULL,
+    PRIMARY KEY (schedule,batch,day,effective,branch),
+    FOREIGN KEY (schedule,batch,day,effective)
+        REFERENCES reservation_intents(schedule,batch,day,effective)
+);
